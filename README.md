@@ -46,10 +46,12 @@ wie viel Kuchen jede Gruppe wirklich hält, und wie viel davon pro Kopf ankommt.
 
 | Pfad | Was |
 |---|---|
-| `src/index.html` | Vorlage mit den Marken `<!-- TITEL -->`, `/* LAENDER-CSS */`, `<!-- LAENDER-MENUE -->`, `<!-- LEUTE:1 -->`…`:4` |
+| `src/index.html` | Vorlage: Texte als `{{schluessel}}`, dazu die Marken `<!-- ALTERNATE -->`, `<!-- SPRACHWAHL -->`, `/* LAENDER-CSS */`, `<!-- LAENDER-MENUE -->`, `<!-- LEUTE:1 -->`…`:4` |
+| `src/sprachen.json` | pro Sprache: Ordner, Standardland, Ländernamen samt Artikel („in **den** USA“), alle Texte |
+| `src/.htaccess` | `Cache-Control: no-cache` für die HTML-Seiten, wird nach `public/` kopiert |
 | `daten/laender.json` | Vermögensanteile pro Land, eingecheckt |
 | `tools/daten-holen.mjs` | holt die Anteile aus der WID und schreibt `daten/laender.json` |
-| `tools/seite-bauen.mjs` | baut pro Land `public/xx.html`, dazu `index.html` = Deutschland |
+| `tools/seite-bauen.mjs` | baut pro Sprache und Land eine Seite: Deutsch oben (`de.html`, `index.html` = Deutschland), Englisch unter `en/` (`en/index.html` = USA) |
 | `public/` | Ergebnis, wird bei jedem Bau neu angelegt, nicht eingecheckt |
 
     node tools/seite-bauen.mjs                    # Seiten bauen, offline
@@ -61,8 +63,10 @@ Die WID bietet nur ein Gesamt-ZIP (~800 MB) an; `daten-holen` liest per
 HTTP-Range nur das Inhaltsverzeichnis und die zehn Länderdateien. Variable:
 `shweal992j` (Anteil am Nettovermögen, Erwachsene, Paare je zur Hälfte).
 `p90p99` fehlt bei den meisten Ländern und wird als `p90p100 − p99p100`
-gerechnet. Länder und ihre Namen im Satz („in **der** Schweiz“) stehen in den
-beiden Skripten.
+gerechnet. Welche Länder geholt werden, steht in `daten-holen.mjs`; ihre Namen pro
+Sprache in `src/sprachen.json`. Eine neue Sprache ist ein weiterer Block dort
+(mit eigenem `ordner`); der Generator bricht ab, wenn ein Text oder
+Ländername fehlt.
 
 ## Stand
 
@@ -70,11 +74,4 @@ Läuft mit echten Daten für zehn Länder (Stand 2024): Regler, Krümel, Hinweis
 bei mehr als 100 %, eine Seite pro Land, Auflösung, Neu verteilen, Leute um
 die Teller (1/9/40/50 von 100).
 Online unter https://kuchenverteilung.enzlor.uber.space/.
-
-Irgendwann:
-
-- **Internationalisierung**, zuerst Englisch. Ansatz: Texte der Vorlage in
-  eine Sprachdatei, der Generator baut pro Sprache einen Ordner (`/en/us.html`),
-  Ländernamen samt Artikel pro Sprache („in **den** USA“ / „in the US“), Link
-  zur anderen Sprache im Kopf. Der Cookie-Witz will übersetzt, nicht übertragen
-  werden.
+Auf Deutsch und Englisch (`/en/`), Sprachwahl oben rechts.

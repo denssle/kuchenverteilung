@@ -1,42 +1,41 @@
-// Baut die Seiten aus src/index.html und daten/laender.json.
+// Baut die Seiten aus src/index.html, src/sprachen.json und daten/laender.json.
 //
 //   node tools/seite-bauen.mjs
 //
-// Ergebnis in public/: eine Seite pro Land (de.html, us.html …) und
-// index.html als Kopie der Deutschland-Seite. Eigene Seiten statt einer
-// Seite mit allen Ländern, damit die Regler beim Landeswechsel frisch bei 0
-// starten – ohne JavaScript geht das anders nicht.
+// Ergebnis in public/: pro Sprache und Land eine Seite. Deutsch liegt oben
+// (de.html, us.html …, index.html = Deutschland), jede weitere Sprache in
+// ihrem Ordner (en/de.html …, en/index.html = ihr Standardland). Eigene
+// Seiten statt einer Seite mit allen Ländern, damit die Regler beim
+// Landeswechsel frisch bei 0 starten – ohne JavaScript geht das anders nicht.
 //
-// Marken in der Vorlage:
-//   <!-- TITEL -->           -> Seitentitel
+// In der Vorlage:
+//   {{schluessel}}           -> Text aus sprachen.json (texte), auch in CSS-Strings
+//   <!-- ALTERNATE -->       -> <link rel="alternate" hreflang> zu den anderen Sprachen
+//   <!-- SPRACHWAHL -->      -> Link zur selben Seite in der anderen Sprache
 //   /* LAENDER-CSS */        -> die Werte des Landes als CSS-Variablen
 //   <!-- LAENDER-MENUE -->   -> Aufklappmenü mit Links zu allen Ländern
 //   <!-- LEUTE:1 --> … :4    -> die Leute um die Teller
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const WURZEL = join(dirname(fileURLToPath(import.meta.url)), '..');
 const AUSGABE = join(WURZEL, 'public');
-const STANDARD = 'DE';
+const BASIS_URL = 'https://kuchenverteilung.enzlor.uber.space/';
 
-// So, wie es in „Wie ist das Vermögen in … verteilt?“ passt
-const NAMEN = {
-  CN: 'China',
-  DE: 'Deutschland',
-  FR: 'Frankreich',
-  GB: 'Großbritannien',
-  IN: 'Indien',
-  IT: 'Italien',
-  AT: 'Österreich',
-  CH: 'der Schweiz',
-  ES: 'Spanien',
-  US: 'den USA',
-};
-// Sortiert ohne Artikel
-const sortName = (k) => NAMEN[k].replace(/^(der|den|die) /, '');
+const daten = JSON.parse(readFileSync(join(WURZEL, 'daten', 'laender.json'), 'utf8'));
+const sprachen = JSON.parse(readFileSync(join(WURZEL, 'src', 'sprachen.json'), 'utf8'));
+const vorlage = readFileSync(join(WURZEL, 'src', 'index.html'), 'utf8');
+
 const datei = (k) => `${k.toLowerCase()}.html`;
+// Pfad einer Seite relativ zur Wurzel, z. B. "us.html" oder "en/us.html"
+const pfad = (sprache, k) => (sprachen[sprache].ordner ? `${sprachen[sprache].ordner}/` : '') + datei(k);
+// Relativer Link von einer Sprache zur anderen
+const nachOben = (sprache) => (sprachen[sprache].ordner ? '../' : '');
+
+// HTML-Text maskieren
+const html = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Leute um die Teller: von 100 Menschen gehören so viele zu jeder Gruppe.
 // Sie sitzen in Ringen um den Teller (Radius 4 rem); passen sie nicht in
@@ -76,41 +75,68 @@ function landesCss(k) {
   return `  main {\n    ${werte.join('\n    ')}\n    --jahr: ${jahr};\n  }`;
 }
 
-function menue(aktuell) {
-  const links = codes.map((k) => k === aktuell
-    ? `<li><a href="${datei(k)}" aria-current="page">${NAMEN[k]}</a></li>`
-    : `<li><a href="${datei(k)}">${NAMEN[k]}</a></li>`);
+function laenderSortiert(sprache) {
+  const { laender, artikel } = sprachen[sprache];
+  const ohneArtikel = (k) => laender[k].replace(new RegExp(artikel), '');
+  return Object.keys(daten.laender).sort((a, b) => ohneArtikel(a).localeCompare(ohneArtikel(b), sprache));
+}
+
+function menue(sprache, aktuell) {
+  const { laender } = sprachen[sprache];
+  const links = laenderSortiert(sprache).map((k) => k === aktuell
+    ? `<li><a href="${datei(k)}" aria-current="page">${html(laender[k])}</a></li>`
+    : `<li><a href="${datei(k)}">${html(laender[k])}</a></li>`);
   return `<details class="land">
-      <summary>${NAMEN[aktuell]}</summary>
+      <summary>${html(laender[aktuell])}</summary>
       <ul>
         ${links.join('\n        ')}
       </ul>
     </details>`;
 }
 
-const daten = JSON.parse(readFileSync(join(WURZEL, 'daten', 'laender.json'), 'utf8'));
-const vorlage = readFileSync(join(WURZEL, 'src', 'index.html'), 'utf8');
-
-const codes = Object.keys(daten.laender).sort((a, b) => sortName(a).localeCompare(sortName(b), 'de'));
-for (const k of codes) if (!NAMEN[k]) throw new Error(`Kein Name für ${k} in NAMEN`);
-if (!codes.includes(STANDARD)) throw new Error(`Standardland ${STANDARD} fehlt in den Daten`);
-
-function seiteFuer(k) {
+function seiteFuer(sprache, k) {
+  const { texte, laender } = sprachen[sprache];
+  const andere = Object.keys(sprachen).filter((s) => s !== sprache);
   let seite = vorlage;
   const ersetze = (marke, inhalt) => {
     if (seite.split(marke).length !== 2) throw new Error(`Marke ${marke} nicht genau einmal in src/index.html`);
     seite = seite.replace(marke, () => inhalt);
   };
-  ersetze('<!-- TITEL -->', `Vermögen in ${NAMEN[k]} – Kuchenverteilung`);
+
+  ersetze('<!-- ALTERNATE -->', Object.keys(sprachen)
+    .map((s) => `<link rel="alternate" hreflang="${s}" href="${BASIS_URL}${pfad(s, k)}">`).join('\n'));
+  ersetze('<!-- SPRACHWAHL -->', `<nav class="sprache">${andere
+    .map((s) => `<a href="${nachOben(sprache)}${pfad(s, k)}" hreflang="${s}" lang="${s}">${sprachen[s].sprachname}</a>`)
+    .join(' · ')}</nav>`);
   ersetze('  /* LAENDER-CSS */', landesCss(k));
-  ersetze('<!-- LAENDER-MENUE -->', menue(k));
+  ersetze('<!-- LAENDER-MENUE -->', menue(sprache, k));
   LEUTE.forEach((n, i) => ersetze(`<!-- LEUTE:${i + 1} -->`, leute(n)));
+
+  const werte = { ...texte, lang: sprache, titel: texte.titel.replace('{land}', laender[k]) };
+  seite = seite.replace(/\{\{(\w+)\}\}/g, (_, name) => {
+    if (!(name in werte)) throw new Error(`Text „${name}“ fehlt für ${sprache}`);
+    return html(werte[name]);
+  });
   return seite;
+}
+
+// Prüfen, bevor etwas geschrieben wird
+for (const [sprache, { laender, standardland }] of Object.entries(sprachen)) {
+  for (const k of Object.keys(daten.laender)) if (!laender[k]) throw new Error(`Kein Name für ${k} in ${sprache}`);
+  if (!daten.laender[standardland]) throw new Error(`Standardland ${standardland} (${sprache}) fehlt in den Daten`);
 }
 
 // public/ ist reines Bauergebnis
 rmSync(AUSGABE, { recursive: true, force: true });
-mkdirSync(AUSGABE, { recursive: true });
-for (const k of codes) writeFileSync(join(AUSGABE, datei(k)), seiteFuer(k));
-writeFileSync(join(AUSGABE, 'index.html'), seiteFuer(STANDARD));
-console.log(`public/ gebaut: ${codes.length} Länderseiten + index.html (${NAMEN[STANDARD]})`);
+let anzahl = 0;
+for (const [sprache, { ordner, standardland }] of Object.entries(sprachen)) {
+  const ziel = join(AUSGABE, ordner);
+  mkdirSync(ziel, { recursive: true });
+  for (const k of Object.keys(daten.laender)) {
+    writeFileSync(join(ziel, datei(k)), seiteFuer(sprache, k));
+    anzahl++;
+  }
+  writeFileSync(join(ziel, 'index.html'), seiteFuer(sprache, standardland));
+}
+copyFileSync(join(WURZEL, 'src', '.htaccess'), join(AUSGABE, '.htaccess'));
+console.log(`public/ gebaut: ${anzahl} Seiten in ${Object.keys(sprachen).length} Sprachen, dazu je eine index.html und .htaccess`);

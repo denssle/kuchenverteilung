@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><!-- TITEL --></title>
+<title>{{titel}}</title>
+<!-- ALTERNATE -->
 <style>
   /* Prototyp: liest Reglerwerte ohne JavaScript.
      Trick: Am Schieberknopf hängt eine view-timeline. Seine Position im
@@ -54,6 +55,10 @@
     padding: 2rem 1rem 4rem;
     text-align: center;
   }
+  /* Sprachwahl oben rechts */
+  .sprache { position: absolute; top: 1rem; right: 1.25rem; font-size: 0.95rem; }
+  .sprache a { color: inherit; }
+
   .frage { font-size: 2em; font-weight: 600; line-height: 1.5; margin: 0.67em 0; }
 
   /* Länderwahl: Aufklappmenü aus Links, sieht aus wie ein Wort im Satz.
@@ -141,7 +146,7 @@
 
   .wahr::after {
     counter-reset: wg var(--wg) wk var(--wk);
-    content: "Wirklich: " counter(wg) "," counter(wk) " %";
+    content: "{{wirklich}}" counter(wg) "{{komma}}" counter(wk) "{{prozent}}";
   }
 
   /* ---------- Der Kuchen ---------- */
@@ -168,7 +173,7 @@
   }
   .kuchen::after {
     counter-reset: rest var(--rest);
-    content: counter(rest) " %";
+    content: counter(rest) "{{prozent}}";
     font-size: 2rem;
     font-weight: 700;
     background: #fffaf3cc;
@@ -184,7 +189,7 @@
   }
   .zuviel::after {
     counter-reset: ueber calc(var(--sum) - 100);
-    content: counter(ueber) " Prozentpunkte mehr verteilt, als Kuchen da ist.";
+    content: counter(ueber) "{{zuviel}}";
   }
 
   /* ---------- Teller ---------- */
@@ -259,7 +264,7 @@
 
   .wert::after {
     counter-reset: wert var(--a);
-    content: counter(wert) " %";
+    content: counter(wert) "{{prozent}}";
     font-weight: 700;
     font-size: 1.25rem;
   }
@@ -365,68 +370,66 @@
 </style>
 </head>
 <body>
+<!-- SPRACHWAHL -->
 <main>
-  <div class="frage" role="heading" aria-level="1">Wie ist das Vermögen in
-    <!-- LAENDER-MENUE -->
-    verteilt?</div>
+  <div class="frage" role="heading" aria-level="1">{{frage_vor}}
+    <!-- LAENDER-MENUE -->{{frage_nach}}</div>
 
-  <div class="kuchen" role="img" aria-label="Verbleibender Kuchen"></div>
+  <div class="kuchen" role="img" aria-label="{{kuchen_label}}"></div>
   <p class="zuviel" aria-live="polite"></p>
 
   <form autocomplete="off">
   <div class="teller-reihe">
     <section class="teller-feld p1">
-      <h2>Oberstes 1 %<small>1 von 100 Menschen</small></h2>
+      <h2>{{gruppe1}}<small>{{leute1}}</small></h2>
       <div class="teller"><div class="wahr-bogen"></div><!-- LEUTE:1 --></div>
       <span class="wert"></span>
       <span class="wahr"></span>
-      <span class="regler"><input id="r1" type="range" min="0" max="100" value="0" aria-label="Anteil des obersten 1 %"></span>
+      <span class="regler"><input id="r1" type="range" min="0" max="100" value="0" aria-label="{{regler1}}"></span>
     </section>
     <section class="teller-feld p2">
-      <h2>Die nächsten 9 %<small>9 von 100 Menschen</small></h2>
+      <h2>{{gruppe2}}<small>{{leute2}}</small></h2>
       <div class="teller"><div class="wahr-bogen"></div><!-- LEUTE:2 --></div>
       <span class="wert"></span>
       <span class="wahr"></span>
-      <span class="regler"><input id="r2" type="range" min="0" max="100" value="0" aria-label="Anteil der nächsten 9 %"></span>
+      <span class="regler"><input id="r2" type="range" min="0" max="100" value="0" aria-label="{{regler2}}"></span>
     </section>
     <section class="teller-feld p3">
-      <h2>Die mittleren 40 %<small>40 von 100 Menschen</small></h2>
+      <h2>{{gruppe3}}<small>{{leute3}}</small></h2>
       <div class="teller"><div class="wahr-bogen"></div><!-- LEUTE:3 --></div>
       <span class="wert"></span>
       <span class="wahr"></span>
-      <span class="regler"><input id="r3" type="range" min="0" max="100" value="0" aria-label="Anteil der mittleren 40 %"></span>
+      <span class="regler"><input id="r3" type="range" min="0" max="100" value="0" aria-label="{{regler3}}"></span>
     </section>
     <section class="teller-feld p4">
-      <h2>Die untere Hälfte<small>50 von 100 Menschen</small></h2>
+      <h2>{{gruppe4}}<small>{{leute4}}</small></h2>
       <div class="teller"><div class="wahr-bogen"></div><!-- LEUTE:4 --></div>
       <span class="wert"></span>
       <span class="wahr"></span>
-      <span class="regler"><input id="r4" type="range" min="0" max="100" value="0" aria-label="Anteil der unteren Hälfte"></span>
+      <span class="regler"><input id="r4" type="range" min="0" max="100" value="0" aria-label="{{regler4}}"></span>
     </section>
   </div>
 
   <div class="knoepfe">
-    <button type="reset">Neu verteilen</button>
+    <button type="reset">{{neu}}</button>
     <details class="aufloesung">
-      <summary>Auflösung</summary>
+      <summary>{{aufloesung}}</summary>
     </details>
   </div>
   </form>
 
-  <p class="quelle">Daten: <a href="https://wid.world">World Inequality Database</a>,
-    Anteile am Nettovermögen der Erwachsenen, Stand <span class="jahr"></span>.</p>
+  <p class="quelle">{{quelle_vor}} <a href="https://wid.world">World Inequality Database</a>,
+    {{quelle_nach}} <span class="jahr"></span>.</p>
 </main>
 
 <dialog class="keks" open aria-labelledby="keks-titel">
-  <h2 id="keks-titel">🍪 Hinweis zu Cookies</h2>
-  <p>Wir verwenden keine Cookies. Nur Kuchen – und der wird, wie im echten
-    Leben, nicht gerecht verteilt.</p>
+  <h2 id="keks-titel">{{keks_titel}}</h2>
+  <p>{{keks_text}}</p>
   <form method="dialog">
-    <button>Ganzen Kuchen akzeptieren</button>
-    <button>Nur Krümel, wie die untere Hälfte</button>
+    <button>{{keks_ja}}</button>
+    <button>{{keks_kruemel}}</button>
   </form>
-  <small>Wir merken uns übrigens auch nicht, dass du das hier weggeklickt
-    hast. Dafür bräuchten wir einen Cookie.</small>
+  <small>{{keks_klein}}</small>
 </dialog>
 </body>
 </html>

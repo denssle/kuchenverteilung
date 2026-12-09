@@ -1,0 +1,8 @@
+# Browser sollen bei jedem Aufruf nachfragen, ob sich etwas geändert hat
+# (Antwort meist 304, also billig). Sonst sehen Besucher nach einem Deploy
+# noch eine Weile die alte Fassung.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
