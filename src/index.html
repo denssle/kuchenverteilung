@@ -319,6 +319,39 @@
   #r2::-moz-range-thumb { view-timeline: --t2 inline; }
   #r3::-moz-range-thumb { view-timeline: --t3 inline; }
   #r4::-moz-range-thumb { view-timeline: --t4 inline; }
+
+  /* ---------- Cookie-Hinweis (ironisch) ----------
+     Ein offenes <dialog> mit <form method="dialog">: Die Knöpfe schließen es
+     ohne JavaScript. Gemerkt wird nichts – auf der nächsten Seite ist der
+     Hinweis wieder da. Das ist die Pointe, kein Fehler. */
+  .keks {
+    position: fixed;
+    inset: auto 1rem 1rem;
+    z-index: 20;
+    max-width: 34rem;
+    margin: 0 auto;
+    padding: 1rem 1.25rem;
+    border: 2px solid #c98a4b;
+    border-radius: 1rem;
+    background: #fffaf3;
+    color: inherit;
+    box-shadow: 0 8px 24px #0003;
+    text-align: left;
+  }
+  .keks h2 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+  .keks p { margin: 0 0 0.8rem; }
+  .keks small { display: block; margin-top: 0.8rem; opacity: 0.7; }
+  .keks form { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .keks button {
+    font: inherit;
+    padding: 0.4em 1em;
+    border-radius: 2em;
+    border: 2px solid #8a5528;
+    background: #fffaf3;
+    color: inherit;
+    cursor: pointer;
+  }
+  .keks button:first-child { background: #8a5528; color: #fffaf3; }
 </style>
 </head>
 <body>
@@ -373,5 +406,17 @@
   <p class="quelle">Daten: <a href="https://wid.world">World Inequality Database</a>,
     Anteile am Nettovermögen der Erwachsenen, Stand <span class="jahr"></span>.</p>
 </main>
+
+<dialog class="keks" open aria-labelledby="keks-titel">
+  <h2 id="keks-titel">🍪 Hinweis zu Cookies</h2>
+  <p>Wir verwenden keine Cookies. Nur Kuchen – und der wird, wie im echten
+    Leben, nicht gerecht verteilt.</p>
+  <form method="dialog">
+    <button>Ganzen Kuchen akzeptieren</button>
+    <button>Nur Krümel, wie die untere Hälfte</button>
+  </form>
+  <small>Wir merken uns übrigens auch nicht, dass du das hier weggeklickt
+    hast. Dafür bräuchten wir einen Cookie.</small>
+</dialog>
 </body>
 </html>
