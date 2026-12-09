@@ -152,7 +152,7 @@
   /* ---------- Teller ---------- */
   .teller-reihe {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
     gap: 1.5rem;
     margin-top: 1.5rem;
   }
@@ -162,12 +162,39 @@
 
   .teller {
     position: relative;
-    width: 9rem;
+    width: 8rem;
+    margin: 2.2rem;                     /* Platz für die Leute drumherum */
     aspect-ratio: 1;
     border-radius: 50%;
     background: radial-gradient(circle, #fff 0 55%, #e9e4de 56% 60%, #fff 61% 68%, #d8d1c8 69% 71%);
     box-shadow: 0 4px 10px #0002;
   }
+  /* Leute um den Teller: von 100 Menschen sitzen 1, 9, 40 und 50 hier.
+     Von oben gesehen: Schultern und Haarschopf. Positionen (--w Winkel,
+     --r Abstand zur Tellermitte) setzt tools/seite-bauen.mjs. */
+  .leute { position: absolute; inset: 0; pointer-events: none; }
+  .mensch {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.8rem;
+    height: 0.7rem;
+    margin: -0.35rem 0 0 -0.4rem;
+    transform: rotate(var(--w)) translateY(calc(-1 * var(--r)));
+    color: #6b8fb3;
+    --haar: #4a3426;
+    background:
+      radial-gradient(circle 0.17rem at 50% 42%, var(--haar) 92%, #0000),
+      radial-gradient(0.4rem 0.19rem at 50% 62%, currentColor 92%, #0000);
+  }
+  .mensch:nth-child(5n+1) { color: #b5654a; }
+  .mensch:nth-child(5n+2) { color: #7a9a5b; }
+  .mensch:nth-child(5n+3) { color: #c9a23f; }
+  .mensch:nth-child(5n+4) { color: #8a6aa3; }
+  .mensch:nth-child(3n+1) { --haar: #1f1a17; }
+  .mensch:nth-child(7n+3) { --haar: #b8863b; }
+  .mensch:nth-child(4n+2) { --haar: #7a4b2a; }
+
   /* Stück: Keil mit dem Winkel des Anteils, ab 3 % sichtbar */
   .teller::before {
     content: "";
@@ -279,29 +306,29 @@
   <form>
   <div class="teller-reihe">
     <section class="teller-feld p1">
-      <h2>Oberstes 1 %<small>die Reichsten</small></h2>
-      <div class="teller"><div class="wahr-bogen"></div></div>
+      <h2>Oberstes 1 %<small>1 von 100 Menschen</small></h2>
+      <div class="teller"><div class="wahr-bogen"></div><!-- LEUTE:1 --></div>
       <span class="wert"></span>
       <span class="wahr"></span>
       <span class="regler"><input id="r1" type="range" min="0" max="100" value="0" aria-label="Anteil des obersten 1 %"></span>
     </section>
     <section class="teller-feld p2">
-      <h2>Die nächsten 9 %<small>Platz 2 bis 10 von 100</small></h2>
-      <div class="teller"><div class="wahr-bogen"></div></div>
+      <h2>Die nächsten 9 %<small>9 von 100 Menschen</small></h2>
+      <div class="teller"><div class="wahr-bogen"></div><!-- LEUTE:2 --></div>
       <span class="wert"></span>
       <span class="wahr"></span>
       <span class="regler"><input id="r2" type="range" min="0" max="100" value="0" aria-label="Anteil der nächsten 9 %"></span>
     </section>
     <section class="teller-feld p3">
-      <h2>Die mittleren 40 %<small>Platz 11 bis 50</small></h2>
-      <div class="teller"><div class="wahr-bogen"></div></div>
+      <h2>Die mittleren 40 %<small>40 von 100 Menschen</small></h2>
+      <div class="teller"><div class="wahr-bogen"></div><!-- LEUTE:3 --></div>
       <span class="wert"></span>
       <span class="wahr"></span>
       <span class="regler"><input id="r3" type="range" min="0" max="100" value="0" aria-label="Anteil der mittleren 40 %"></span>
     </section>
     <section class="teller-feld p4">
-      <h2>Die untere Hälfte<small>50 %</small></h2>
-      <div class="teller"><div class="wahr-bogen"></div></div>
+      <h2>Die untere Hälfte<small>50 von 100 Menschen</small></h2>
+      <div class="teller"><div class="wahr-bogen"></div><!-- LEUTE:4 --></div>
       <span class="wert"></span>
       <span class="wahr"></span>
       <span class="regler"><input id="r4" type="range" min="0" max="100" value="0" aria-label="Anteil der unteren Hälfte"></span>

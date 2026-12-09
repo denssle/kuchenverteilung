@@ -53,7 +53,36 @@ const ersetze = (marke, inhalt) => {
   if (seite.split(marke).length !== 2) throw new Error(`Marke ${marke} nicht genau einmal in src/index.html`);
   seite = seite.replace(marke, () => inhalt);
 };
+// Leute um die Teller: von 100 Menschen gehören so viele zu jeder Gruppe.
+// Sie sitzen in Ringen um den Teller (Radius 4 rem); passen sie nicht in
+// einen Ring, kommt ein zweiter dazu.
+const LEUTE = [1, 9, 40, 50];
+const RING_START = 4.75; // rem, Abstand des ersten Rings zur Tellermitte
+const RING_ABSTAND = 0.85; // rem zwischen den Ringen
+const PLATZ = 0.85; // rem, die ein Mensch im Ring braucht
+
+function leute(anzahl) {
+  const kapazitaet = (k) => Math.floor((2 * Math.PI * (RING_START + k * RING_ABSTAND)) / PLATZ);
+  let ringe = 1;
+  while ([...Array(ringe).keys()].reduce((s, k) => s + kapazitaet(k), 0) < anzahl) ringe++;
+  const gesamt = [...Array(ringe).keys()].reduce((s, k) => s + kapazitaet(k), 0);
+
+  const teile = [];
+  let rest = anzahl;
+  for (let k = 0; k < ringe; k++) {
+    const n = k === ringe - 1 ? rest : Math.round((anzahl * kapazitaet(k)) / gesamt);
+    rest -= n;
+    const r = RING_START + k * RING_ABSTAND;
+    for (let j = 0; j < n; j++) {
+      const winkel = ((j + (k % 2) * 0.5) * 360) / n; // äußere Ringe versetzt
+      teile.push(`<i class="mensch" style="--w:${winkel.toFixed(1)}deg;--r:${r}rem"></i>`);
+    }
+  }
+  return `<div class="leute" aria-hidden="true">${teile.join('')}</div>`;
+}
+
 ersetze('  /* LAENDER-CSS */', css);
+LEUTE.forEach((n, i) => ersetze(`<!-- LEUTE:${i + 1} -->`, leute(n)));
 ersetze('<!-- LAENDER-OPTIONEN -->', optionen);
 
 mkdirSync(join(WURZEL, 'public'), { recursive: true });
