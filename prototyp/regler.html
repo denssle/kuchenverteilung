@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuchenverteilung – Regler-Prototyp</title>
+<style>
+  /* Prototyp: liest Reglerwerte ohne JavaScript.
+     Trick: Am Schieberknopf hängt eine view-timeline. Seine Position im
+     Regler (der dafür overflow: hidden braucht) treibt eine Animation, die
+     eine registrierte Ganzzahl --aN von 0 bis 100 setzt. */
+
+  @property --a1   { syntax: '<integer>'; inherits: true; initial-value: 0; }
+  @property --a2   { syntax: '<integer>'; inherits: true; initial-value: 0; }
+  @property --a3   { syntax: '<integer>'; inherits: true; initial-value: 0; }
+  @property --a4   { syntax: '<integer>'; inherits: true; initial-value: 0; }
+  @property --sum  { syntax: '<integer>'; inherits: true; initial-value: 0; }
+  @property --rest { syntax: '<integer>'; inherits: true; initial-value: 100; }
+
+  @keyframes k1 { 0% { --a1: 100; } 100% { --a1: 0; } }
+  @keyframes k2 { 0% { --a2: 100; } 100% { --a2: 0; } }
+  @keyframes k3 { 0% { --a3: 100; } 100% { --a3: 0; } }
+  @keyframes k4 { 0% { --a4: 100; } 100% { --a4: 0; } }
+
+  main {
+    timeline-scope: --t1, --t2, --t3, --t4;
+    animation: k1 linear both, k2 linear both, k3 linear both, k4 linear both;
+    animation-timeline: --t1, --t2, --t3, --t4;
+    animation-range: entry 100% exit 0%;
+
+    --sum: calc(var(--a1) + var(--a2) + var(--a3) + var(--a4));
+    --rest: max(0, 100 - var(--sum));
+  }
+
+  /* ---------- Grundlayout ---------- */
+  body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: #f6efe6;
+    color: #3b2a1e;
+  }
+  main {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+    text-align: center;
+  }
+  h1 { font-weight: 600; }
+
+  /* ---------- Der Kuchen ---------- */
+  .kuchen {
+    width: min(18rem, 70vw);
+    aspect-ratio: 1;
+    margin: 1rem auto 0.5rem;
+    border-radius: 50%;
+    border: 3px dashed #c9b49c;          /* Umriss bleibt, wenn alles weg ist */
+    background:
+      radial-gradient(circle, transparent 58%, #f3d9a4 59% 63%, transparent 64%),
+      conic-gradient(#c98a4b 0 calc(var(--rest) * 1%), transparent 0);
+    display: grid;
+    place-items: center;
+  }
+  .kuchen::after {
+    counter-reset: rest var(--rest);
+    content: counter(rest) " %";
+    font-size: 2rem;
+    font-weight: 700;
+    background: #fffaf3cc;
+    padding: 0.2em 0.5em;
+    border-radius: 0.5em;
+  }
+
+  .zuviel {
+    min-height: 1.5em;
+    color: #a3261b;
+    font-weight: 600;
+    opacity: clamp(0, var(--sum) - 100, 1);
+  }
+  .zuviel::after {
+    counter-reset: ueber calc(var(--sum) - 100);
+    content: counter(ueber) " Prozentpunkte mehr verteilt, als Kuchen da ist.";
+  }
+
+  /* ---------- Teller ---------- */
+  .teller-reihe {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .teller-feld { display: grid; gap: 0.6rem; justify-items: center; }
+  .teller-feld h2 { font-size: 1rem; margin: 0; }
+  .teller-feld h2 small { display: block; font-weight: 400; opacity: 0.7; }
+
+  .teller {
+    position: relative;
+    width: 9rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 55%, #e9e4de 56% 60%, #fff 61% 68%, #d8d1c8 69% 71%);
+    box-shadow: 0 4px 10px #0002;
+  }
+  /* Stück: Keil mit dem Winkel des Anteils, ab 3 % sichtbar */
+  .teller::before {
+    content: "";
+    position: absolute;
+    inset: 18%;
+    border-radius: 50%;
+    background: conic-gradient(#c98a4b 0 calc(var(--a) * 1%), transparent 0);
+    opacity: clamp(0, var(--a) - 2, 1);
+  }
+  /* Krümel: bei 1–2 % */
+  .teller::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 46% 44%, #c98a4b 0 2.5%, transparent 3%),
+      radial-gradient(circle at 55% 52%, #b07438 0 2%, transparent 2.5%),
+      radial-gradient(circle at 48% 58%, #c98a4b 0 1.8%, transparent 2.3%),
+      radial-gradient(circle at 60% 41%, #d9a066 0 1.5%, transparent 2%),
+      radial-gradient(circle at 40% 53%, #b07438 0 1.3%, transparent 1.8%);
+    opacity: min(clamp(0, var(--a), 1), clamp(0, 3 - var(--a), 1));
+  }
+
+  .wert::after {
+    counter-reset: wert var(--a);
+    content: counter(wert) " %";
+    font-weight: 700;
+    font-size: 1.25rem;
+  }
+
+  .p1 { --a: var(--a1); }
+  .p2 { --a: var(--a2); }
+  .p3 { --a: var(--a3); }
+  .p4 { --a: var(--a4); }
+
+  /* ---------- Regler ---------- */
+  /* Die Hülle ist der Scrollport, an dem die view-timeline des Knopfs misst.
+     Ohne sie misst der Browser am Fenster, und die Werte hängen davon ab, wo
+     der Regler auf der Seite steht (26/39/52/65 beim ersten Test).
+     Sie muss genau so breit sein wie der Regler: kein Rand, kein Abstand. */
+  .regler {
+    display: block;
+    width: 100%;
+    max-width: 12rem;
+    overflow: hidden;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    height: 1.5rem;
+    background: transparent;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 0.4rem;
+    border-radius: 1rem;
+    background: #dccab6;
+  }
+  input[type="range"]::-moz-range-track {
+    height: 0.4rem;
+    border-radius: 1rem;
+    background: #dccab6;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 1.2rem;
+    height: 1.2rem;
+    margin-top: -0.4rem;
+    border-radius: 50%;
+    background: #8a5528;
+    border: none;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 50%;
+    background: #8a5528;
+    border: none;
+  }
+
+  #r1::-webkit-slider-thumb { view-timeline: --t1 inline; }
+  #r2::-webkit-slider-thumb { view-timeline: --t2 inline; }
+  #r3::-webkit-slider-thumb { view-timeline: --t3 inline; }
+  #r4::-webkit-slider-thumb { view-timeline: --t4 inline; }
+  #r1::-moz-range-thumb { view-timeline: --t1 inline; }
+  #r2::-moz-range-thumb { view-timeline: --t2 inline; }
+  #r3::-moz-range-thumb { view-timeline: --t3 inline; }
+  #r4::-moz-range-thumb { view-timeline: --t4 inline; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Wie ist das Vermögen in Deutschland verteilt?</h1>
+
+  <div class="kuchen" role="img" aria-label="Verbleibender Kuchen"></div>
+  <p class="zuviel" aria-live="polite"></p>
+
+  <div class="teller-reihe">
+    <section class="teller-feld p1">
+      <h2>Oberstes 1 %<small>die Reichsten</small></h2>
+      <div class="teller"></div>
+      <span class="wert"></span>
+      <span class="regler"><input id="r1" type="range" min="0" max="100" value="0" aria-label="Anteil des obersten 1 %"></span>
+    </section>
+    <section class="teller-feld p2">
+      <h2>Die nächsten 9 %<small>Platz 2 bis 10 von 100</small></h2>
+      <div class="teller"></div>
+      <span class="wert"></span>
+      <span class="regler"><input id="r2" type="range" min="0" max="100" value="0" aria-label="Anteil der nächsten 9 %"></span>
+    </section>
+    <section class="teller-feld p3">
+      <h2>Die mittleren 40 %<small>Platz 11 bis 50</small></h2>
+      <div class="teller"></div>
+      <span class="wert"></span>
+      <span class="regler"><input id="r3" type="range" min="0" max="100" value="0" aria-label="Anteil der mittleren 40 %"></span>
+    </section>
+    <section class="teller-feld p4">
+      <h2>Die untere Hälfte<small>50 %</small></h2>
+      <div class="teller"></div>
+      <span class="wert"></span>
+      <span class="regler"><input id="r4" type="range" min="0" max="100" value="0" aria-label="Anteil der unteren Hälfte"></span>
+    </section>
+  </div>
+</main>
+</body>
+</html>
