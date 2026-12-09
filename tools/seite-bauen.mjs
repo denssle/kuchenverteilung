@@ -42,7 +42,7 @@ const datei = (k) => `${k.toLowerCase()}.html`;
 // Sie sitzen in Ringen um den Teller (Radius 4 rem); passen sie nicht in
 // einen Ring, kommt ein zweiter dazu.
 const LEUTE = [1, 9, 40, 50];
-const RING_START = 4.75; // rem, Abstand des ersten Rings zur Tellermitte
+const RING_START = 4.9; // rem, Abstand des ersten Rings zur Tellermitte
 const RING_ABSTAND = 0.85; // rem zwischen den Ringen
 const PLATZ = 0.85; // rem, die ein Mensch im Ring braucht
 

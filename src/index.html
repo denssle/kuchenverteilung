@@ -130,11 +130,11 @@
      dem Aufklappen sichtbar */
   .wahr-bogen {
     position: absolute;
-    inset: -8px;
+    inset: -5px;                        /* Bogen 1 px neben dem Tellerrand, 4 px breit */
     border-radius: 50%;
     background: conic-gradient(#3b2a1e 0 calc(var(--w) * 0.1%), transparent 0);
-    -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%);
-            mask: radial-gradient(circle, transparent 66%, #000 67%);
+    -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+            mask: radial-gradient(circle closest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
   }
   .wahr-bogen, .wahr { visibility: hidden; }
   main:has(.aufloesung[open]) :is(.wahr-bogen, .wahr) { visibility: visible; }
@@ -151,11 +151,20 @@
     margin: 1rem auto 0.5rem;
     border-radius: 50%;
     border: 3px dashed #c9b49c;          /* Umriss bleibt, wenn alles weg ist */
-    background:
-      radial-gradient(circle, transparent 58%, #f3d9a4 59% 63%, transparent 64%),
-      conic-gradient(#c98a4b 0 calc(var(--rest) * 1%), transparent 0);
+    background: conic-gradient(#c98a4b 0 calc(var(--rest) * 1%), transparent 0);
     display: grid;
     place-items: center;
+    position: relative;
+  }
+  /* Cremering, nur so weit, wie noch Kuchen da ist */
+  .kuchen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 58%, #f3d9a4 59% 63%, transparent 64%);
+    -webkit-mask: conic-gradient(#000 0 calc(var(--rest) * 1%), #0000 0);
+            mask: conic-gradient(#000 0 calc(var(--rest) * 1%), #0000 0);
   }
   .kuchen::after {
     counter-reset: rest var(--rest);
@@ -326,11 +335,12 @@
      Hinweis wieder da. Das ist die Pointe, kein Fehler. */
   .keks {
     position: fixed;
-    inset: auto 1rem 1rem;
+    inset: auto 1rem 1rem auto;
     z-index: 20;
-    max-width: 34rem;
-    margin: 0 auto;
-    padding: 1rem 1.25rem;
+    width: min(22rem, calc(100vw - 2rem));
+    margin: 0;
+    padding: 0.8rem 1rem;
+    font-size: 0.85rem;
     border: 2px solid #c98a4b;
     border-radius: 1rem;
     background: #fffaf3;
