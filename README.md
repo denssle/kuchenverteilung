@@ -70,3 +70,11 @@ Läuft mit echten Daten für zehn Länder (Stand 2024): Regler, Krümel, Hinweis
 bei mehr als 100 %, eine Seite pro Land, Auflösung, Neu verteilen, Leute um
 die Teller (1/9/40/50 von 100).
 Online unter https://kuchenverteilung.enzlor.uber.space/.
+
+Irgendwann:
+
+- **Internationalisierung**, zuerst Englisch. Ansatz: Texte der Vorlage in
+  eine Sprachdatei, der Generator baut pro Sprache einen Ordner (`/en/us.html`),
+  Ländernamen samt Artikel pro Sprache („in **den** USA“ / „in the US“), Link
+  zur anderen Sprache im Kopf. Der Cookie-Witz will übersetzt, nicht übertragen
+  werden.
