@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kuchenverteilung – Regler-Prototyp</title>
+<title>Kuchenverteilung</title>
 <style>
   /* Prototyp: liest Reglerwerte ohne JavaScript.
      Trick: Am Schieberknopf hängt eine view-timeline. Seine Position im
@@ -33,19 +33,12 @@
   }
 
   /* ---------- Länderdaten ----------
-     --w1 … --w4: wirklicher Anteil von oberstem 1 %, nächsten 9 %, mittleren
-     40 %, unterer Hälfte. PLATZHALTER, keine echten Zahlen – die kommen
-     später per Datenskript aus der WID. */
-  @property --w1 { syntax: '<integer>'; inherits: true; initial-value: 0; }
-  @property --w2 { syntax: '<integer>'; inherits: true; initial-value: 0; }
-  @property --w3 { syntax: '<integer>'; inherits: true; initial-value: 0; }
-  @property --w4 { syntax: '<integer>'; inherits: true; initial-value: 0; }
-
-  main:has(#land option[value="de"]:checked) { --w1: 30; --w2: 30; --w3: 30; --w4: 10; }
-  main:has(#land option[value="at"]:checked) { --w1: 40; --w2: 30; --w3: 20; --w4: 10; }
-  main:has(#land option[value="ch"]:checked) { --w1: 20; --w2: 40; --w3: 38; --w4:  2; }
-  main:has(#land option[value="fr"]:checked) { --w1: 25; --w2: 25; --w3: 25; --w4: 25; }
-  main:has(#land option[value="us"]:checked) { --w1: 50; --w2: 30; --w3: 19; --w4:  1; }
+     Erzeugt von tools/seite-bauen.mjs aus daten/laender.json.
+     --wN:  wirklicher Anteil in Zehntelprozent (oberstes 1 %, nächste 9 %,
+            mittlere 40 %, untere Hälfte), für den Bogen
+     --wNg / --wNk: Ganzzahl und Nachkommastelle für die Anzeige
+     --jahr: Jahr der Daten */
+  /* LAENDER-CSS */
 
   /* ---------- Grundlayout ---------- */
   body {
@@ -74,10 +67,13 @@
   }
   #land:focus-visible { outline: 3px solid #8a5528; outline-offset: 2px; }
 
-  .platzhalter {
+  .quelle {
+    margin-top: 3rem;
     font-size: 0.85rem;
-    color: #a3261b;
+    opacity: 0.75;
   }
+  .quelle a { color: inherit; }
+  .jahr::after { counter-reset: jahr var(--jahr); content: counter(jahr); }
 
   /* ---------- Auflösung ---------- */
   .knoepfe {
@@ -107,7 +103,7 @@
     position: absolute;
     inset: -8px;
     border-radius: 50%;
-    background: conic-gradient(#3b2a1e 0 calc(var(--w) * 1%), transparent 0);
+    background: conic-gradient(#3b2a1e 0 calc(var(--w) * 0.1%), transparent 0);
     -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%);
             mask: radial-gradient(circle, transparent 66%, #000 67%);
   }
@@ -115,8 +111,8 @@
   main:has(details[open]) :is(.wahr-bogen, .wahr) { visibility: visible; }
 
   .wahr::after {
-    counter-reset: wahr var(--w);
-    content: "Wirklich: " counter(wahr) " %";
+    counter-reset: wg var(--wg) wk var(--wk);
+    content: "Wirklich: " counter(wg) "," counter(wk) " %";
   }
 
   /* ---------- Der Kuchen ---------- */
@@ -203,10 +199,10 @@
     font-size: 1.25rem;
   }
 
-  .p1 { --a: var(--a1); --w: var(--w1); }
-  .p2 { --a: var(--a2); --w: var(--w2); }
-  .p3 { --a: var(--a3); --w: var(--w3); }
-  .p4 { --a: var(--a4); --w: var(--w4); }
+  .p1 { --a: var(--a1); --w: var(--w1); --wg: var(--w1g); --wk: var(--w1k); }
+  .p2 { --a: var(--a2); --w: var(--w2); --wg: var(--w2g); --wk: var(--w2k); }
+  .p3 { --a: var(--a3); --w: var(--w3); --wg: var(--w3g); --wk: var(--w3k); }
+  .p4 { --a: var(--a4); --w: var(--w4); --wg: var(--w4g); --wk: var(--w4k); }
 
   /* ---------- Regler ---------- */
   /* Die Hülle ist der Scrollport, an dem die view-timeline des Knopfs misst.
@@ -273,14 +269,9 @@
 <main>
   <h1>Wie ist das Vermögen in
     <select id="land" aria-label="Land">
-      <option value="de" selected>Deutschland</option>
-      <option value="at">Österreich</option>
-      <option value="ch">der Schweiz</option>
-      <option value="fr">Frankreich</option>
-      <option value="us">den USA</option>
+      <!-- LAENDER-OPTIONEN -->
     </select>
     verteilt?</h1>
-  <p class="platzhalter">Prototyp: Die „wirklichen“ Werte sind Platzhalter, keine echten Daten.</p>
 
   <div class="kuchen" role="img" aria-label="Verbleibender Kuchen"></div>
   <p class="zuviel" aria-live="polite"></p>
@@ -324,6 +315,9 @@
     </details>
   </div>
   </form>
+
+  <p class="quelle">Daten: <a href="https://wid.world">World Inequality Database</a>,
+    Anteile am Nettovermögen der Erwachsenen, Stand <span class="jahr"></span>.</p>
 </main>
 </body>
 </html>
