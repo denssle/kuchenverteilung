@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kuchenverteilung</title>
+<title><!-- TITEL --></title>
 <style>
   /* Prototyp: liest Reglerwerte ohne JavaScript.
      Trick: Am Schieberknopf hängt eine view-timeline. Seine Position im
@@ -33,7 +33,8 @@
   }
 
   /* ---------- Länderdaten ----------
-     Erzeugt von tools/seite-bauen.mjs aus daten/laender.json.
+     Erzeugt von tools/seite-bauen.mjs aus daten/laender.json, eine Seite
+     pro Land.
      --wN:  wirklicher Anteil in Zehntelprozent (oberstes 1 %, nächste 9 %,
             mittlere 40 %, untere Hälfte), für den Bogen
      --wNg / --wNk: Ganzzahl und Nachkommastelle für die Anzeige
@@ -53,19 +54,47 @@
     padding: 2rem 1rem 4rem;
     text-align: center;
   }
-  h1 { font-weight: 600; line-height: 1.5; }
+  .frage { font-size: 2em; font-weight: 600; line-height: 1.5; margin: 0.67em 0; }
 
-  /* Länderwahl: sieht aus wie ein Wort im Satz */
-  #land {
-    font: inherit;
-    color: inherit;
-    background: transparent;
-    border: none;
+  /* Länderwahl: Aufklappmenü aus Links, sieht aus wie ein Wort im Satz.
+     Jedes Land ist eine eigene Seite, also starten die Regler dort frisch. */
+  .land { display: inline-block; position: relative; }
+  .land summary {
+    display: inline;
+    list-style: none;
     border-bottom: 3px dashed #c98a4b;
     padding: 0 0.2em;
     cursor: pointer;
   }
-  #land:focus-visible { outline: 3px solid #8a5528; outline-offset: 2px; }
+  .land summary::-webkit-details-marker { display: none; }
+  .land summary::after { content: " ▾"; font-size: 0.6em; vertical-align: middle; }
+  .land[open] summary::after { content: " ▴"; }
+  .land summary:focus-visible { outline: 3px solid #8a5528; outline-offset: 2px; }
+  .land ul {
+    position: absolute;
+    z-index: 10;
+    left: 50%;
+    translate: -50% 0;
+    margin: 0.3rem 0 0;
+    padding: 0.4rem 0;
+    list-style: none;
+    background: #fffaf3;
+    border: 2px solid #c98a4b;
+    border-radius: 0.6rem;
+    box-shadow: 0 6px 16px #0003;
+    font-size: 1.1rem;
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .land a {
+    display: block;
+    padding: 0.3rem 1.2rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .land a:is(:hover, :focus-visible) { background: #f3d9a4; }
+  .land a[aria-current="page"] { font-weight: 700; }
 
   .quelle {
     margin-top: 3rem;
@@ -95,7 +124,7 @@
   }
   .knoepfe summary { list-style: none; background: #8a5528; color: #fffaf3; }
   .knoepfe summary::-webkit-details-marker { display: none; }
-  details[open] summary { background: #fffaf3; color: inherit; }
+  .aufloesung[open] summary { background: #fffaf3; color: inherit; }
 
   /* Wirklicher Anteil: Bogen um den Teller und Zahl darunter, erst nach
      dem Aufklappen sichtbar */
@@ -108,7 +137,7 @@
             mask: radial-gradient(circle, transparent 66%, #000 67%);
   }
   .wahr-bogen, .wahr { visibility: hidden; }
-  main:has(details[open]) :is(.wahr-bogen, .wahr) { visibility: visible; }
+  main:has(.aufloesung[open]) :is(.wahr-bogen, .wahr) { visibility: visible; }
 
   .wahr::after {
     counter-reset: wg var(--wg) wk var(--wk);
@@ -294,16 +323,14 @@
 </head>
 <body>
 <main>
-  <h1>Wie ist das Vermögen in
-    <select id="land" aria-label="Land">
-      <!-- LAENDER-OPTIONEN -->
-    </select>
-    verteilt?</h1>
+  <div class="frage" role="heading" aria-level="1">Wie ist das Vermögen in
+    <!-- LAENDER-MENUE -->
+    verteilt?</div>
 
   <div class="kuchen" role="img" aria-label="Verbleibender Kuchen"></div>
   <p class="zuviel" aria-live="polite"></p>
 
-  <form>
+  <form autocomplete="off">
   <div class="teller-reihe">
     <section class="teller-feld p1">
       <h2>Oberstes 1 %<small>1 von 100 Menschen</small></h2>
@@ -337,7 +364,7 @@
 
   <div class="knoepfe">
     <button type="reset">Neu verteilen</button>
-    <details>
+    <details class="aufloesung">
       <summary>Auflösung</summary>
     </details>
   </div>

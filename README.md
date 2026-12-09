@@ -15,8 +15,12 @@ wie viel Kuchen jede Gruppe wirklich hält, und wie viel davon pro Kopf ankommt.
 ## Grundsätze
 
 - **Nur HTML und CSS**, kein JavaScript im Browser.
-  - Länderwahl: ein `<select>`, alle Länder auf einer Seite;
-    `:has(option:checked)` setzt die Werte des Landes als CSS-Variablen.
+  - Länderwahl: eine Seite pro Land (`de.html`, `us.html` …), im Satz ein
+    Aufklappmenü aus `<details>` mit Links. Nur so starten die Regler beim
+    Landeswechsel frisch; das Formular hat `autocomplete="off"`, damit der
+    Browser alte Stände nicht wiederherstellt.
+  - Die Auflösung hängt an `.aufloesung[open]`, nicht an irgendeinem offenen
+    `<details>` – sonst verrät das Ländermenü die Lösung.
   - Regler: CSS kann den Wert eines `<input type="range">` nicht lesen. Trick:
     `view-timeline` am Schieberknopf treibt eine Animation, die eine per
     `@property` registrierte Ganzzahl setzt. Braucht Scroll-driven Animations
@@ -31,19 +35,24 @@ wie viel Kuchen jede Gruppe wirklich hält, und wie viel davon pro Kopf ankommt.
 - Die Seite wird aus den Daten erzeugt (Node-Skript), nicht von Hand gepflegt.
 - Daten: [World Inequality Database](https://wid.world) (Vermögensanteile
   p99–p100, p90–p99, p50–p90, p0–p50), mit Quellenangabe auf der Seite.
-- Gehostet auf Uberspace, Deploy per GitHub Actions.
+- Gehostet auf Uberspace unter https://kuchenverteilung.enzlor.uber.space/,
+  Deploy per GitHub Actions bei jedem Push auf main: baut die Seiten und
+  spiegelt public/ in den eigenen Docroot
+  /var/www/virtual/enzlor/kuchenverteilung.enzlor.uber.space/ (nicht ~/html,
+  das gehört der Startseite). Secrets: UBERSPACE_HOST, UBERSPACE_USER,
+  DEPLOY_KEY_PRIVATE.
 
 ## Aufbau
 
 | Pfad | Was |
 |---|---|
-| `src/index.html` | Vorlage der Seite mit den Marken `/* LAENDER-CSS */` und `<!-- LAENDER-OPTIONEN -->` |
+| `src/index.html` | Vorlage mit den Marken `<!-- TITEL -->`, `/* LAENDER-CSS */`, `<!-- LAENDER-MENUE -->`, `<!-- LEUTE:1 -->`…`:4` |
 | `daten/laender.json` | Vermögensanteile pro Land, eingecheckt |
 | `tools/daten-holen.mjs` | holt die Anteile aus der WID und schreibt `daten/laender.json` |
-| `tools/seite-bauen.mjs` | baut `public/index.html` aus Vorlage und Daten |
-| `public/` | Ergebnis, nicht eingecheckt |
+| `tools/seite-bauen.mjs` | baut pro Land `public/xx.html`, dazu `index.html` = Deutschland |
+| `public/` | Ergebnis, wird bei jedem Bau neu angelegt, nicht eingecheckt |
 
-    node tools/seite-bauen.mjs                    # Seite bauen, offline
+    node tools/seite-bauen.mjs                    # Seiten bauen, offline
     node tools/daten-holen.mjs --liste            # zeigt, was geladen würde
     node tools/daten-holen.mjs                    # Daten neu holen (~50 MB)
     node tools/daten-holen.mjs --untersuchen=DE   # welche Variablen gibt es?
@@ -58,5 +67,6 @@ beiden Skripten.
 ## Stand
 
 Läuft mit echten Daten für zehn Länder (Stand 2024): Regler, Krümel, Hinweis
-bei mehr als 100 %, Länderwahl, Auflösung, Neu verteilen.
-Noch offen: „pro Kopf“ in der Auflösung, Deploy auf Uberspace.
+bei mehr als 100 %, eine Seite pro Land, Auflösung, Neu verteilen, Leute um
+die Teller (1/9/40/50 von 100).
+Online unter https://kuchenverteilung.enzlor.uber.space/.

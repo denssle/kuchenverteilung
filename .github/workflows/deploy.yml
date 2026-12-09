@@ -1,0 +1,51 @@
+name: Deploy auf den Uberspace
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Zwei schnell aufeinanderfolgende Pushes dürfen sich nicht überlappen.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy auf den Uberspace
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      # Offline: liest nur src/index.html und daten/laender.json. Die Daten
+      # selbst werden nicht beim Deploy geholt (tools/daten-holen.mjs läuft
+      # von Hand, das Ergebnis ist eingecheckt).
+      - name: Seiten bauen
+        run: node tools/seite-bauen.mjs
+
+      # Eigener Docroot der Subdomain, NICHT ~/html: das gehört der Startseite
+      # (Repo website), deren Deploy dort mit --delete spiegelt.
+      # Der Pfad ist der echte unter /var/www, nicht der Weg über ~ (das
+      # Home-Verzeichnis ist dem Webserver verschlossen).
+      #
+      # --exclude=".well-known": ACME-Challenges u. ä., nicht aus public/.
+      # --chmod=D755,F644: sonst übernimmt rsync die Rechte des Runners und der
+      # Webserver kommt nicht an die Dateien.
+      - name: rsync
+        uses: burnett01/rsync-deployments@7.1.0
+        with:
+          switches: -avzr --delete --exclude=".well-known" --chmod=D755,F644
+          path: /public/
+          remote_path: /var/www/virtual/${{ secrets.UBERSPACE_USER }}/kuchenverteilung.enzlor.uber.space/
+          remote_host: ${{ secrets.UBERSPACE_HOST }}
+          remote_user: ${{ secrets.UBERSPACE_USER }}
+          remote_key: ${{ secrets.DEPLOY_KEY_PRIVATE }}
