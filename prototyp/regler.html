@@ -32,6 +32,21 @@
     --rest: max(0, 100 - var(--sum));
   }
 
+  /* ---------- Länderdaten ----------
+     --w1 … --w4: wirklicher Anteil von oberstem 1 %, nächsten 9 %, mittleren
+     40 %, unterer Hälfte. PLATZHALTER, keine echten Zahlen – die kommen
+     später per Datenskript aus der WID. */
+  @property --w1 { syntax: '<integer>'; inherits: true; initial-value: 0; }
+  @property --w2 { syntax: '<integer>'; inherits: true; initial-value: 0; }
+  @property --w3 { syntax: '<integer>'; inherits: true; initial-value: 0; }
+  @property --w4 { syntax: '<integer>'; inherits: true; initial-value: 0; }
+
+  main:has(#land option[value="de"]:checked) { --w1: 30; --w2: 30; --w3: 30; --w4: 10; }
+  main:has(#land option[value="at"]:checked) { --w1: 40; --w2: 30; --w3: 20; --w4: 10; }
+  main:has(#land option[value="ch"]:checked) { --w1: 20; --w2: 40; --w3: 38; --w4:  2; }
+  main:has(#land option[value="fr"]:checked) { --w1: 25; --w2: 25; --w3: 25; --w4: 25; }
+  main:has(#land option[value="us"]:checked) { --w1: 50; --w2: 30; --w3: 19; --w4:  1; }
+
   /* ---------- Grundlayout ---------- */
   body {
     margin: 0;
@@ -45,7 +60,64 @@
     padding: 2rem 1rem 4rem;
     text-align: center;
   }
-  h1 { font-weight: 600; }
+  h1 { font-weight: 600; line-height: 1.5; }
+
+  /* Länderwahl: sieht aus wie ein Wort im Satz */
+  #land {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: none;
+    border-bottom: 3px dashed #c98a4b;
+    padding: 0 0.2em;
+    cursor: pointer;
+  }
+  #land:focus-visible { outline: 3px solid #8a5528; outline-offset: 2px; }
+
+  .platzhalter {
+    font-size: 0.85rem;
+    color: #a3261b;
+  }
+
+  /* ---------- Auflösung ---------- */
+  .knoepfe {
+    margin-top: 2rem;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: start;
+  }
+  .knoepfe button, .knoepfe summary {
+    font: inherit;
+    padding: 0.5em 1.2em;
+    border-radius: 2em;
+    border: 2px solid #8a5528;
+    background: #fffaf3;
+    color: inherit;
+    cursor: pointer;
+  }
+  .knoepfe summary { list-style: none; background: #8a5528; color: #fffaf3; }
+  .knoepfe summary::-webkit-details-marker { display: none; }
+  details[open] summary { background: #fffaf3; color: inherit; }
+
+  /* Wirklicher Anteil: Bogen um den Teller und Zahl darunter, erst nach
+     dem Aufklappen sichtbar */
+  .wahr-bogen {
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    background: conic-gradient(#3b2a1e 0 calc(var(--w) * 1%), transparent 0);
+    -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%);
+            mask: radial-gradient(circle, transparent 66%, #000 67%);
+  }
+  .wahr-bogen, .wahr { visibility: hidden; }
+  main:has(details[open]) :is(.wahr-bogen, .wahr) { visibility: visible; }
+
+  .wahr::after {
+    counter-reset: wahr var(--w);
+    content: "Wirklich: " counter(wahr) " %";
+  }
 
   /* ---------- Der Kuchen ---------- */
   .kuchen {
@@ -131,10 +203,10 @@
     font-size: 1.25rem;
   }
 
-  .p1 { --a: var(--a1); }
-  .p2 { --a: var(--a2); }
-  .p3 { --a: var(--a3); }
-  .p4 { --a: var(--a4); }
+  .p1 { --a: var(--a1); --w: var(--w1); }
+  .p2 { --a: var(--a2); --w: var(--w2); }
+  .p3 { --a: var(--a3); --w: var(--w3); }
+  .p4 { --a: var(--a4); --w: var(--w4); }
 
   /* ---------- Regler ---------- */
   /* Die Hülle ist der Scrollport, an dem die view-timeline des Knopfs misst.
@@ -199,37 +271,59 @@
 </head>
 <body>
 <main>
-  <h1>Wie ist das Vermögen in Deutschland verteilt?</h1>
+  <h1>Wie ist das Vermögen in
+    <select id="land" aria-label="Land">
+      <option value="de" selected>Deutschland</option>
+      <option value="at">Österreich</option>
+      <option value="ch">der Schweiz</option>
+      <option value="fr">Frankreich</option>
+      <option value="us">den USA</option>
+    </select>
+    verteilt?</h1>
+  <p class="platzhalter">Prototyp: Die „wirklichen“ Werte sind Platzhalter, keine echten Daten.</p>
 
   <div class="kuchen" role="img" aria-label="Verbleibender Kuchen"></div>
   <p class="zuviel" aria-live="polite"></p>
 
+  <form>
   <div class="teller-reihe">
     <section class="teller-feld p1">
       <h2>Oberstes 1 %<small>die Reichsten</small></h2>
-      <div class="teller"></div>
+      <div class="teller"><div class="wahr-bogen"></div></div>
       <span class="wert"></span>
+      <span class="wahr"></span>
       <span class="regler"><input id="r1" type="range" min="0" max="100" value="0" aria-label="Anteil des obersten 1 %"></span>
     </section>
     <section class="teller-feld p2">
       <h2>Die nächsten 9 %<small>Platz 2 bis 10 von 100</small></h2>
-      <div class="teller"></div>
+      <div class="teller"><div class="wahr-bogen"></div></div>
       <span class="wert"></span>
+      <span class="wahr"></span>
       <span class="regler"><input id="r2" type="range" min="0" max="100" value="0" aria-label="Anteil der nächsten 9 %"></span>
     </section>
     <section class="teller-feld p3">
       <h2>Die mittleren 40 %<small>Platz 11 bis 50</small></h2>
-      <div class="teller"></div>
+      <div class="teller"><div class="wahr-bogen"></div></div>
       <span class="wert"></span>
+      <span class="wahr"></span>
       <span class="regler"><input id="r3" type="range" min="0" max="100" value="0" aria-label="Anteil der mittleren 40 %"></span>
     </section>
     <section class="teller-feld p4">
       <h2>Die untere Hälfte<small>50 %</small></h2>
-      <div class="teller"></div>
+      <div class="teller"><div class="wahr-bogen"></div></div>
       <span class="wert"></span>
+      <span class="wahr"></span>
       <span class="regler"><input id="r4" type="range" min="0" max="100" value="0" aria-label="Anteil der unteren Hälfte"></span>
     </section>
   </div>
+
+  <div class="knoepfe">
+    <button type="reset">Neu verteilen</button>
+    <details>
+      <summary>Auflösung</summary>
+    </details>
+  </div>
+  </form>
 </main>
 </body>
 </html>
